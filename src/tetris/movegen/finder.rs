@@ -30,6 +30,10 @@ pub fn find_moves<B: MovegenBoard>(
             Rotation::South,
             Rotation::West,
         ] {
+            // Shifted tucks retain their seed orientation. O never rotates.
+            if !can_rotate && rotation != Rotation::North {
+                continue;
+            }
             for x in 0..board.width() {
                 let mut location = PieceLocation {
                     piece,
