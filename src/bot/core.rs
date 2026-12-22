@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use enumset::EnumSet;
 
 use crate::bot::behavior::{BehaviorEnum, BehaviorKind, BehaviorSwitch};
-use crate::bot::{BotOptions, Statistics};
+use crate::bot::{BotOptions, Statistics, SuggestedMove};
 use crate::search::SearchContext;
 use crate::tetris::model::{Board, BoardRepresentation, GameState, Piece, Placement};
 use crate::tetris::movegen::MovegenBoard;
@@ -85,6 +85,16 @@ impl<B: MovegenBoard> Bot<B> {
     pub fn suggest(&self) -> Vec<Placement> {
         puffin::profile_function!();
         self.behavior.suggest(&self.options)
+    }
+
+    pub fn suggest_moves(&self) -> Vec<SuggestedMove> {
+        self.suggest()
+            .into_iter()
+            .map(|placement| SuggestedMove {
+                placement,
+                continuation: self.behavior.continuation(&self.options, placement),
+            })
+            .collect()
     }
 
     pub fn step_search(&self, context: &SearchContext) -> Statistics {

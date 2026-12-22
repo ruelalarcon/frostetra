@@ -8,7 +8,7 @@ use frostetra::tetris::model::{
 use futures::{sink, stream};
 use serde_json::{json, Value};
 
-fn suggestions(messages: Vec<Value>) -> Vec<Placement> {
+fn replies(messages: Vec<Value>) -> Vec<Value> {
     let mut config = BotConfig::default();
     config.search.budget = SearchBudgetConfig::IterationsPerSuggest { iterations: 100 };
     config.search.rng = SearchRngConfig::Seeded { seed: 42 };
@@ -32,8 +32,71 @@ fn suggestions(messages: Vec<Value>) -> Vec<Placement> {
     responses
         .iter()
         .filter(|m| m["type"] == "suggestion")
+        .cloned()
+        .collect()
+}
+
+fn suggestions(messages: Vec<Value>) -> Vec<Placement> {
+    replies(messages)
+        .iter()
         .map(|m| serde_json::from_value(m["moves"][0].clone()).expect("nonempty suggestion"))
         .collect()
+}
+
+#[test]
+fn continuation_is_a_flat_line_of_legal_placements_without_advancing() {
+    let start = json!({"type":"start", "board":vec![vec![Value::Null;10];40],
+        "active":"O", "hold":"O", "queue":["T","J","L","S","Z"],
+        "combo":0, "back_to_back":0});
+    let output = replies(vec![
+        start,
+        json!({"type":"suggest"}),
+        json!({"type":"suggest"}),
+        json!({"type":"stop"}),
+    ]);
+    assert_eq!(output.len(), 2);
+    for reply in output {
+        let root = &reply["moves"][0];
+        let line = root["continuation"].as_array().expect("expanded search");
+        assert!(!line.is_empty() && line.len() <= 5);
+        assert!(line.iter().all(|p| p.get("continuation").is_none()));
+        let mut board = Board::default();
+        let mut reserve = Piece::O;
+        for (entry, next) in std::iter::once(root).chain(line).zip([
+            Piece::O,
+            Piece::T,
+            Piece::J,
+            Piece::L,
+            Piece::S,
+            Piece::Z,
+        ]) {
+            let mv: Placement = serde_json::from_value(entry.clone()).unwrap();
+            if mv.location.piece != next {
+                assert_eq!(mv.location.piece, reserve);
+                reserve = next;
+            }
+            assert!(!mv.location.obstructed(&board));
+            assert_eq!(mv.location.drop_distance(&board), 0);
+            board.place(mv.location);
+            let mask = board.line_clears();
+            if mask != 0 {
+                board.remove_lines(mask);
+            }
+        }
+    }
+}
+
+#[test]
+fn unknown_next_piece_omits_continuation() {
+    let output = replies(vec![
+        json!({"type":"start", "board":vec![vec![Value::Null;10];40],
+            "active":"O", "hold":"T", "queue":[], "combo":0, "back_to_back":0}),
+        json!({"type":"suggest"}),
+        json!({"type":"stop"}),
+    ]);
+    let mv = &output[0]["moves"][0];
+    assert!(mv.get("location").is_some());
+    assert!(mv.get("continuation").is_none());
 }
 
 #[test]

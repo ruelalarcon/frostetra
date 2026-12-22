@@ -1,7 +1,7 @@
 use futures::channel::mpsc::UnboundedSender;
 use parking_lot::{Condvar, Mutex, RwLock};
 
-use crate::bot::BotRunner;
+use crate::bot::{BotRunner, SuggestedMove};
 use crate::config::SearchConfig;
 use crate::protocol::sbp::SearchInfo;
 use crate::runtime::bot_factory::BotInstance;
@@ -54,7 +54,7 @@ impl BotSession {
         self.blocker.notify_all();
     }
 
-    pub fn suggest(&self) -> Option<(Vec<Placement>, SearchInfo)> {
+    pub fn suggest(&self) -> Option<(Vec<SuggestedMove>, SearchInfo)> {
         let runner = self.runner.read();
         runner.as_ref().map(|runner| {
             let mut state = self.state.lock();
@@ -167,10 +167,10 @@ impl BotRunnerInstance {
         }
     }
 
-    fn suggest(&self) -> Vec<Placement> {
+    fn suggest(&self) -> Vec<SuggestedMove> {
         match self {
-            BotRunnerInstance::Standard(runner) => runner.suggest(),
-            BotRunnerInstance::Dynamic(runner) => runner.suggest(),
+            BotRunnerInstance::Standard(runner) => runner.suggest_moves(),
+            BotRunnerInstance::Dynamic(runner) => runner.suggest_moves(),
         }
     }
 
@@ -234,7 +234,7 @@ impl BotRunnerInstance {
 }
 
 impl SearchRunner for BotRunnerInstance {
-    fn suggest(&self) -> Vec<Placement> {
+    fn suggest(&self) -> Vec<SuggestedMove> {
         BotRunnerInstance::suggest(self)
     }
 

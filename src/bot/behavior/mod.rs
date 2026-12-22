@@ -54,6 +54,12 @@ impl<B: MovegenBoard> BehaviorEnum<B> {
         }
     }
 
+    pub(super) fn continuation(&self, options: &BotOptions, mv: Placement) -> Vec<Placement> {
+        match self {
+            Self::Freestyle(behavior) => behavior.continuation(options, mv),
+        }
+    }
+
     pub(super) fn step_search(&self, options: &BotOptions, context: &SearchContext) -> Statistics {
         match self {
             BehaviorEnum::Freestyle(behavior) => behavior.step_search(options, context),
@@ -85,6 +91,10 @@ pub(super) trait Behavior<B: BoardRepresentation> {
     fn advance(&mut self, options: &BotOptions, mv: Placement) -> Option<BehaviorSwitch>;
     fn new_piece(&mut self, options: &BotOptions, piece: Piece);
     fn suggest(&self, options: &BotOptions) -> Vec<Placement>;
+    fn continuation(&self, _options: &BotOptions, _mv: Placement) -> Vec<Placement> {
+        Vec::new()
+    }
+
     fn step_search(&self, options: &BotOptions, context: &SearchContext) -> Statistics;
 }
 

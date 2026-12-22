@@ -36,15 +36,12 @@ impl<'bump, E: Evaluation> Layer<'bump, E> {
 
     pub fn suggest<B: BoardRepresentation>(&self, state: &GameState<B>) -> Vec<Placement> {
         puffin::profile_function!();
-        let node = self.states.get(state).unwrap();
-        let children = match &node.children {
-            Some(children) => children,
-            None => return vec![],
-        };
+        self.first_move(state).into_iter().collect()
+    }
 
-        children
-            .first()
-            .map_or_else(Vec::new, |child| vec![child.mv])
+    pub fn first_move<B: BoardRepresentation>(&self, state: &GameState<B>) -> Option<Placement> {
+        let node = self.states.get(state)?;
+        Some(node.children.as_ref()?.first()?.mv)
     }
 
     pub fn select(
