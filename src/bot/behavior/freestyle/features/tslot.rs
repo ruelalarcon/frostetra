@@ -5,6 +5,10 @@ pub fn well_known_tslot(board: &impl BoardRepresentation) -> Option<PieceLocatio
         .or_else(|| well_known_tslot_right(board))
         .or_else(|| {
             let tst = tst_twist_left(board).or_else(|| tst_twist_right(board))?;
+            // Pattern matches can put the bottom of a vertical T below the floor.
+            if tst.obstructed(board) {
+                return None;
+            }
             cave_tslot(board, tst).or_else(|| {
                 let corners = board.occupied((tst.x - 1, tst.y - 1)) as usize
                     + board.occupied((tst.x + 1, tst.y - 1)) as usize
@@ -264,4 +268,19 @@ fn well_known_tslot_right(board: &impl BoardRepresentation) -> Option<PieceLocat
         });
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tetris::model::Board;
+
+    #[test]
+    fn rejects_twist_with_bottom_cell_below_the_floor() {
+        let mut board = Board::default();
+        board.cols[1] = 0b10;
+        board.cols[2] = 0b1000;
+        assert!(tst_twist_left(&board).unwrap().obstructed(&board));
+        assert!(well_known_tslot(&board).is_none());
+    }
 }
