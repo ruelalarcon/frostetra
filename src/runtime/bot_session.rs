@@ -1,7 +1,7 @@
 use futures::channel::mpsc::UnboundedSender;
 use parking_lot::{Condvar, Mutex, RwLock};
 
-use crate::bot::BotRunner;
+use crate::bot::{BotRunner, SuggestedMove};
 use crate::config::SearchConfig;
 use crate::protocol::sbp::SearchInfo;
 use crate::runtime::bot_factory::BotInstance;
@@ -57,7 +57,7 @@ impl BotSession {
     pub fn suggest(
         &self,
         incoming_garbage: Option<&[u32]>,
-    ) -> Option<(Vec<Placement>, SearchInfo)> {
+    ) -> Option<(Vec<SuggestedMove>, SearchInfo)> {
         let runner = self.runner.read();
         runner.as_ref().map(|runner| {
             let mut state = self.state.lock();
@@ -170,10 +170,10 @@ impl BotRunnerInstance {
         }
     }
 
-    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<Placement> {
+    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<SuggestedMove> {
         match self {
-            BotRunnerInstance::Standard(runner) => runner.suggest(incoming_garbage),
-            BotRunnerInstance::Dynamic(runner) => runner.suggest(incoming_garbage),
+            BotRunnerInstance::Standard(runner) => runner.suggest_moves(incoming_garbage),
+            BotRunnerInstance::Dynamic(runner) => runner.suggest_moves(incoming_garbage),
         }
     }
 
@@ -237,7 +237,7 @@ impl BotRunnerInstance {
 }
 
 impl SearchRunner for BotRunnerInstance {
-    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<Placement> {
+    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<SuggestedMove> {
         BotRunnerInstance::suggest(self, incoming_garbage)
     }
 

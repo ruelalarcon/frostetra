@@ -1,6 +1,7 @@
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
+use crate::bot::SuggestedMove;
 pub use crate::tetris::model::rules::{BackToBackSource, SonicDrop, SpinDetection};
 use crate::tetris::model::{BoardSnapshot, Piece, Placement};
 pub use crate::tetris::movegen::Kickset;
@@ -118,7 +119,7 @@ pub enum BotMessage {
     },
     Ready,
     Suggestion {
-        moves: Vec<Placement>,
+        moves: Vec<SuggestedMove>,
     },
 }
 

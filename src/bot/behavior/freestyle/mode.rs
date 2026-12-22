@@ -64,6 +64,10 @@ impl<B: MovegenBoard> Behavior<B> for Freestyle<B> {
             .map_or_else(Vec::new, |candidate| vec![candidate.mv])
     }
 
+    fn continuation(&self, options: &BotOptions, mv: Placement) -> Vec<Placement> {
+        self.dag.continuation(mv, &options.rules)
+    }
+
     fn step_search(&self, options: &BotOptions, context: &SearchContext) -> Statistics {
         puffin::profile_function!();
         let mut new_stats = Statistics::default();

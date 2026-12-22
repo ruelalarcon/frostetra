@@ -28,6 +28,18 @@ freestyle evaluator, currently running the same weights as Cold Clear 2.
 - Optional JSON configuration for search policy, behavior selection, and
   behavior-specific evaluator settings.
 
+## Predicted placements
+
+Each SBP/1 suggestion move may include a `continuation` array. Frostetra
+follows the best searched children while the upcoming pieces are known.
+It omits the field when no such child is available. This uses the existing
+search budget and leaves the live board untouched. Predictions can change
+after further search, garbage or new queue information.
+
+Use the normal `suggest` message. Send only the accepted placement in
+`advance`. Rust callers can use `suggest_moves` for predictions or keep
+using `suggest` for root placements only.
+
 ## Requirements
 
 - Rust stable toolchain.

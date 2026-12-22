@@ -1,7 +1,7 @@
 use std::sync::OnceLock;
 use std::thread::{self, ThreadId};
 
-use crate::bot::{Bot, Statistics};
+use crate::bot::{Bot, Statistics, SuggestedMove};
 use crate::config::SearchRngConfig;
 use crate::search::{SearchBudget, SearchContext};
 use crate::tetris::model::{Board, BoardRepresentation, Piece, Placement};
@@ -75,6 +75,11 @@ impl<B: MovegenBoard> BotRunner<B> {
     pub fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<Placement> {
         self.assert_thread_owner();
         self.bot.suggest(incoming_garbage)
+    }
+
+    pub fn suggest_moves(&self, incoming_garbage: Option<&[u32]>) -> Vec<SuggestedMove> {
+        self.assert_thread_owner();
+        self.bot.suggest_moves(incoming_garbage)
     }
 
     pub fn advance(&mut self, mv: Placement) {

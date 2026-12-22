@@ -240,6 +240,26 @@ impl<E: Evaluation, B: BoardRepresentation> Dag<E, B> {
         self.top_layer.kind.root_candidates(&self.root)
     }
 
+    /// Follow already expanded, known layers without creating nodes or advancing the live root.
+    pub(crate) fn continuation(&self, mut mv: Placement, rules: &GameRules) -> Vec<Placement> {
+        let mut line = Vec::new();
+        let mut state = self.root.clone();
+        let mut layer = self.top_layer.as_ref();
+        while let (Some(piece), Some(next)) = (layer.kind.piece(), layer.next_layer.get()) {
+            state.advance(piece, mv, rules);
+            let Some(child) = next.kind.with(|layer| match layer.data {
+                LayerKind::Known(known) => known.first_move(&state),
+                LayerKind::Speculated(_) => None,
+            }) else {
+                break;
+            };
+            line.push(child);
+            mv = child;
+            layer = next;
+        }
+        line
+    }
+
     pub fn select(
         &self,
         speculate: bool,

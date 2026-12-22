@@ -1,21 +1,20 @@
 use std::time::Instant;
 
-use crate::bot::{BotRunner, Statistics};
+use crate::bot::{BotRunner, Statistics, SuggestedMove};
 use crate::config::{SearchBudgetConfig, SearchConfig};
 use crate::protocol::sbp::SearchInfo;
 use crate::search::SearchBudget;
-use crate::tetris::model::Placement;
 use crate::tetris::movegen::MovegenBoard;
 
 pub(crate) trait SearchRunner {
-    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<Placement>;
+    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<SuggestedMove>;
     fn step(&self) -> Statistics;
     fn run_for(&self, budget: SearchBudget) -> Statistics;
 }
 
 impl<B: MovegenBoard> SearchRunner for BotRunner<B> {
-    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<Placement> {
-        BotRunner::suggest(self, incoming_garbage)
+    fn suggest(&self, incoming_garbage: Option<&[u32]>) -> Vec<SuggestedMove> {
+        BotRunner::suggest_moves(self, incoming_garbage)
     }
 
     fn step(&self) -> Statistics {
@@ -70,7 +69,7 @@ impl SearchDriver {
         runner: &impl SearchRunner,
         state: &mut SearchState,
         incoming_garbage: Option<&[u32]>,
-    ) -> (Vec<Placement>, SearchInfo) {
+    ) -> (Vec<SuggestedMove>, SearchInfo) {
         match self {
             SearchDriver::Background(driver) => driver.suggest(runner, state, incoming_garbage),
             SearchDriver::Budgeted(driver) => driver.suggest(runner, state, incoming_garbage),
@@ -89,7 +88,7 @@ impl BackgroundSearchDriver {
         runner: &impl SearchRunner,
         state: &mut SearchState,
         incoming_garbage: Option<&[u32]>,
-    ) -> (Vec<Placement>, SearchInfo) {
+    ) -> (Vec<SuggestedMove>, SearchInfo) {
         let mut suggestion = runner.suggest(incoming_garbage);
         if suggestion.is_empty() {
             state.accumulate(runner.step());
@@ -111,7 +110,7 @@ impl BudgetedSearchDriver {
         runner: &impl SearchRunner,
         state: &mut SearchState,
         incoming_garbage: Option<&[u32]>,
-    ) -> (Vec<Placement>, SearchInfo) {
+    ) -> (Vec<SuggestedMove>, SearchInfo) {
         state.accumulate(runner.run_for(self.budget));
         let suggestion = runner.suggest(incoming_garbage);
         (suggestion, state.search_info())

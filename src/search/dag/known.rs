@@ -62,6 +62,11 @@ impl<'bump, E: Evaluation> Layer<'bump, E> {
             .collect()
     }
 
+    pub fn first_move<B: BoardRepresentation>(&self, state: &GameState<B>) -> Option<Placement> {
+        let node = self.states.get(state)?;
+        Some(node.children.as_ref()?.first()?.mv)
+    }
+
     pub fn select(
         &self,
         game_state: &GameState<impl BoardRepresentation>,
