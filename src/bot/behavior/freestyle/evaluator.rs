@@ -3,6 +3,11 @@ use crate::bot::behavior::freestyle::score::{Eval, Reward};
 use crate::bot::behavior::freestyle::weights::Weights;
 use crate::tetris::model::{BoardRepresentation, GameState, Piece, PlacementInfo, Spin};
 
+// Incoming boards can already contain full rows. Cap only the score lookup.
+fn clear_weight<const N: usize>(table: &[f32; N], lines: u32) -> f32 {
+    table[(lines as usize).min(N - 1)]
+}
+
 pub fn evaluate<B: BoardRepresentation>(
     weights: &Weights,
     mut state: GameState<B>,
@@ -19,16 +24,12 @@ pub fn evaluate<B: BoardRepresentation>(
         if info.lines_cleared != 0 && info.back_to_back > 1 {
             reward += weights.back_to_back_clear;
         }
-        reward += match (
-            info.placement.location.piece,
-            info.placement.spin,
-            info.lines_cleared as usize,
-        ) {
-            (_, Spin::None, lines) => weights.normal_clears[lines],
-            (Piece::T, Spin::Mini, lines) => weights.t_spin_mini_clears[lines],
-            (Piece::T, Spin::Full, lines) => weights.t_spin_clears[lines],
-            (_, Spin::Mini, lines) => weights.allspin_clears[lines],
-            (_, Spin::Full, lines) => weights.allspin_clears[lines],
+        let lines = info.lines_cleared;
+        reward += match (info.placement.location.piece, info.placement.spin) {
+            (_, Spin::None) => clear_weight(&weights.normal_clears, lines),
+            (Piece::T, Spin::Mini) => clear_weight(&weights.t_spin_mini_clears, lines),
+            (Piece::T, Spin::Full) => clear_weight(&weights.t_spin_clears, lines),
+            _ => clear_weight(&weights.allspin_clears, lines),
         };
         reward += weights.combo_attack * (info.combo.saturating_sub(1) / 2) as f32;
     }
@@ -54,9 +55,11 @@ pub fn evaluate<B: BoardRepresentation>(
         };
         let mut board = state.board.clone();
         board.place(location);
-        eval += weights.tslot[board.line_clears().count_ones() as usize];
-        if board.line_clears().count_ones() > 1 {
-            board.remove_lines(board.line_clears());
+        let cleared = board.line_clears();
+        let lines = cleared.count_ones();
+        eval += clear_weight(&weights.tslot, lines);
+        if lines > 1 {
+            board.remove_lines(cleared);
             state.board = board;
         }
     }
